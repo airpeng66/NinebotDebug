@@ -1359,13 +1359,13 @@ final class VehicleBleClient {
     CompletableFuture<Identity> precomm() {
         Pending request = newPending(
                 frame -> frame.length >= 37
-                        && frame[3] == 0x04
+                        && frame[3] == 0x09
                         && frame[5] == 0x5B,
                 6000,
                 true
         );
         try {
-            sendInitial(hex("5AA5003E045B00"));
+            sendInitial(hex("5AA5003E095B00"));
         } catch (Exception exception) {
             completeExceptionally(request, exception);
         }
@@ -1436,7 +1436,7 @@ final class VehicleBleClient {
                     }
                     try {
                         sendEncryptedNoWait(concat(
-                                hex("5AA50E3E045D00"),
+                                hex("5AA50E3E095D00"),
                                 identity.serialBytes
                         ));
                     } catch (Exception exception) {
@@ -1468,7 +1468,7 @@ final class VehicleBleClient {
 
         Pending request = newPending(
                 frame -> frame.length >= 7
-                        && frame[3] == 0x04
+                        && frame[3] == 0x09
                         && frame[5] == 0x5C
                         && frame[6] != 0,
                 60000,
@@ -1506,7 +1506,7 @@ final class VehicleBleClient {
             }
         });
         try {
-            sendEncryptedRequest(concat(hex("5AA5203E045C00"), secret), request);
+            sendEncryptedRequest(concat(hex("5AA5203E095C00"), secret), request);
             listener.onStatus("配对请求已发送，请在车辆按键上确认…");
         } catch (Exception exception) {
             completeExceptionally(request, exception);
@@ -1516,7 +1516,7 @@ final class VehicleBleClient {
     private CompletableFuture<Void> authenticate(byte[] vehicleSerialBytes) {
         Pending request = newPending(
                 frame -> frame.length >= 7
-                        && frame[3] == 0x04
+                        && frame[3] == 0x09
                         && frame[5] == 0x5D,
                 6000,
                 false
@@ -1524,7 +1524,7 @@ final class VehicleBleClient {
         request.ignoreMacMismatch = true;
         try {
             sendEncryptedRequest(
-                    concat(hex("5AA50E3E045D00"), vehicleSerialBytes),
+                    concat(hex("5AA50E3E095D00"), vehicleSerialBytes),
                     request
             );
         } catch (Exception exception) {
@@ -1904,7 +1904,6 @@ final class VehicleBleClient {
                     fail("服务发现失败，status=" + status);
                     return;
                 }
-                logGattInventory(callbackGatt);
                 BluetoothGattService service = callbackGatt.getService(SERVICE_NORDIC);
                 UUID txUuid = TX_NORDIC;
                 UUID rxUuid = RX_NORDIC;
@@ -1952,21 +1951,17 @@ final class VehicleBleClient {
             }
         }
 
-   @Override
+        @Override
         public void onCharacteristicChanged(BluetoothGatt callbackGatt, BluetoothGattCharacteristic characteristic) {
-        synchronized (VehicleBleClient.this) {
-        if (callbackGatt != gatt) return;
-        byte[] raw = characteristic.getValue();
-        StringBuilder sb = new StringBuilder();
-        if (raw != null) for (byte b : raw) sb.append(String.format("%02X", b));
-        listener.onLog("RX " + characteristic.getUuid() + " " + sb);
-        clearWriteInProgress();
-        if (RX_NORDIC.equals(characteristic.getUuid())
-                || RX_NINEBOT.equals(characteristic.getUuid())) {
-            handleNotification(raw);
+            synchronized (VehicleBleClient.this) {
+                if (callbackGatt != gatt) return;
+                clearWriteInProgress();
+                if (RX_NORDIC.equals(characteristic.getUuid())
+                        || RX_NINEBOT.equals(characteristic.getUuid())) {
+                    handleNotification(characteristic.getValue());
+                }
+            }
         }
-    }
-}
     };
 
     private void logGattInventory(BluetoothGatt callbackGatt) {
