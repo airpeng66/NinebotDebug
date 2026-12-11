@@ -1904,6 +1904,7 @@ final class VehicleBleClient {
                     fail("服务发现失败，status=" + status);
                     return;
                 }
+                logGattInventory(callbackGatt);
                 BluetoothGattService service = callbackGatt.getService(SERVICE_NORDIC);
                 UUID txUuid = TX_NORDIC;
                 UUID rxUuid = RX_NORDIC;
