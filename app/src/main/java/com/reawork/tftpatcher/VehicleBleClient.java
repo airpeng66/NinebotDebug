@@ -1951,17 +1951,21 @@ final class VehicleBleClient {
             }
         }
 
-        @Override
+   @Override
         public void onCharacteristicChanged(BluetoothGatt callbackGatt, BluetoothGattCharacteristic characteristic) {
-            synchronized (VehicleBleClient.this) {
-                if (callbackGatt != gatt) return;
-                clearWriteInProgress();
-                if (RX_NORDIC.equals(characteristic.getUuid())
-                        || RX_NINEBOT.equals(characteristic.getUuid())) {
-                    handleNotification(characteristic.getValue());
-                }
-            }
+        synchronized (VehicleBleClient.this) {
+        if (callbackGatt != gatt) return;
+        byte[] raw = characteristic.getValue();
+        StringBuilder sb = new StringBuilder();
+        if (raw != null) for (byte b : raw) sb.append(String.format("%02X", b));
+        listener.onLog("RX " + characteristic.getUuid() + " " + sb);
+        clearWriteInProgress();
+        if (RX_NORDIC.equals(characteristic.getUuid())
+                || RX_NINEBOT.equals(characteristic.getUuid())) {
+            handleNotification(raw);
         }
+    }
+}
     };
 
     private void logGattInventory(BluetoothGatt callbackGatt) {
